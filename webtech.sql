@@ -40,7 +40,7 @@ CREATE TABLE categories (
 INSERT INTO categories (category_name) VALUES
 ('Beauty'),
 ('Food'),
-('Basic Needs'),
+('Scholarstics'),
 ('Beadwork and Crafts'),
 ('Fashion'),
 ('Electronics'),
