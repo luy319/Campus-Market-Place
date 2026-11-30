@@ -1,17 +1,13 @@
 
--- ==========================================
 -- CAMPUS MARKETPLACE DATABASE
--- Person 3: Database and Backend Development
--- ==========================================
 
 CREATE DATABASE IF NOT EXISTS campus_marketplace;
 
 USE campus_marketplace;
 
--- ==========================================
+
 -- 1. USERS TABLE
--- Stores students, vendors and administrators
--- ==========================================
+-- Stores students, vendors, and administrators
 
 CREATE TABLE IF NOT EXISTS users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -22,20 +18,18 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- ==========================================
+
 -- 2. CATEGORIES TABLE
 -- Stores marketplace product categories
--- ==========================================
 
 CREATE TABLE IF NOT EXISTS categories (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
     category_name VARCHAR(100) NOT NULL UNIQUE
 );
 
--- ==========================================
+ 
 -- 3. PRODUCTS TABLE
--- Stores products listed by vendors
--- ==========================================
+--Stores products listed by vendors
 
 CREATE TABLE IF NOT EXISTS products (
     product_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -59,7 +53,7 @@ CREATE TABLE IF NOT EXISTS products (
 );
 
 -- ==========================================
--- 4. INSERT DEFAULT PRODUCT CATEGORIES
+-- 4. These are the default product categories
 -- ==========================================
 
 INSERT IGNORE INTO categories (category_name) VALUES
@@ -69,8 +63,5 @@ INSERT IGNORE INTO categories (category_name) VALUES
 ('Food'),
 ('Accessories'),
 ('Beauty'),
-('Other');
 
--- ==========================================
--- DATABASE SETUP COMPLETE
--- ==========================================
+
