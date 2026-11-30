@@ -6,8 +6,7 @@ CREATE DATABASE IF NOT EXISTS campus_marketplace;
 USE campus_marketplace;
 
 
--- 1. USERS TABLE
--- Stores students, vendors, and administrators
+-- 1. USERS TABLE (Stores students, vendors, and administrators)
 
 CREATE TABLE IF NOT EXISTS users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -19,8 +18,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 
--- 2. CATEGORIES TABLE
--- Stores marketplace product categories
+-- 2. CATEGORIES TABLE (Stores marketplace product categories)
 
 CREATE TABLE IF NOT EXISTS categories (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -28,8 +26,7 @@ CREATE TABLE IF NOT EXISTS categories (
 );
 
  
--- 3. PRODUCTS TABLE
---Stores products listed by vendors
+-- 3. PRODUCTS TABLE (Stores products listed by vendors)
 
 CREATE TABLE IF NOT EXISTS products (
     product_id INT AUTO_INCREMENT PRIMARY KEY,
