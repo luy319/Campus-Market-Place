@@ -1,5 +1,5 @@
-
 <?php
+
 $host = "localhost";
 $port = 3307;
 $dbname = "campus_marketplace";
