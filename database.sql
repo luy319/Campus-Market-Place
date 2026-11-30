@@ -52,9 +52,7 @@ CREATE TABLE IF NOT EXISTS products (
         ON DELETE SET NULL
 );
 
--- ==========================================
 -- 4. These are the default product categories
--- ==========================================
 
 INSERT IGNORE INTO categories (category_name) VALUES
 ('Electronics'),
