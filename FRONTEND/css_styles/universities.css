@@ -1,0 +1,113 @@
+/* ================= UNIVERSITY SELECTION PAGE ================= */
+
+.uni-hero {
+    background-color: #E8F4F2;
+    padding: 60px 0 50px;
+}
+
+.uni-hero h1 {
+    color: #073F43;
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px);
+    letter-spacing: -1px;
+    margin-bottom: 12px;
+}
+
+.uni-subtitle {
+    color: #43565C;
+    font-size: 18px;
+    margin-bottom: 28px;
+}
+
+/* ----- Search bar ----- */
+.uni-search { max-width: 560px; }
+
+.uni-search .form-control {
+    border: 2px solid #B9E7E5;
+    border-radius: 30px;
+    padding: 14px 24px;
+    transition: 0.3s ease;
+}
+
+.uni-search .form-control:focus {
+    border-color: #087F80;
+    box-shadow: 0 0 0 0.2rem rgba(8, 127, 128, 0.15);
+}
+
+/* ----- List section ----- */
+.uni-list-section { padding: 50px 0 60px; }
+
+.uni-list-heading {
+    color: #14545B;
+    font-size: 26px;
+    font-weight: bold;
+    margin: 0;
+}
+
+.btn-sm.btn-outline-teal { padding: 8px 18px; }
+
+/* ----- University card ----- */
+.uni-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5EEEE;
+    border-radius: 12px;
+    padding: 26px 18px 22px;
+    text-align: center;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: 0.3s ease;
+}
+
+.uni-card:hover {
+    background-color: #E8F4F2;
+    transform: translateY(-5px);
+    box-shadow: 0 8px 18px rgba(20, 84, 91, 0.12);
+}
+
+/* Coloured initials instead of a logo. The colour is set from JS. */
+.uni-initials {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+}
+
+.uni-card h3 {
+    color: #14545B;
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 1.35;
+    margin-bottom: 18px;
+    flex-grow: 1;              /* pushes the button to the bottom of every card */
+}
+
+.uni-card .btn-teal { padding: 10px 20px; font-size: 14px; width: 100%; }
+
+/* ----- No results ----- */
+.no-results {
+    background-color: #E8F4F2;
+    border-radius: 12px;
+    padding: 40px 20px;
+}
+
+.no-results h3 { color: #14545B; font-weight: bold; font-size: 22px; }
+.no-results p  { color: #43565C; }
+
+.request-line { color: #6B8082; }
+.request-line a { color: #087F80; font-weight: bold; }
+.request-line a:hover { color: #14545B; }
+
+@media (max-width: 576px) {
+    .uni-hero { padding: 40px 0 35px; }
+    .uni-subtitle { font-size: 15px; }
+    .uni-list-heading { font-size: 21px; }
+}

@@ -1,0 +1,67 @@
+/* ================= LOGIN (also reused by register.html) ================= */
+
+.auth-section {
+    background-color: #E8F4F2;
+    padding: 50px 0 60px;
+}
+
+.auth-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5EEEE;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(20, 84, 91, 0.10);
+    padding: 36px 32px;
+    max-width: 480px;
+}
+
+.auth-card h1 {
+    color: #073F43;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 20px;
+}
+
+.auth-card h1 span { color: #087F80; }
+
+.auth-card .form-label { color: #14545B; font-weight: 600; font-size: 14px; }
+
+.auth-card .form-control,
+.auth-card .form-select {
+    border: 1.5px solid #CFE3E1;
+    border-radius: 10px;
+    padding: 11px 14px;
+    transition: 0.3s ease;
+}
+
+.auth-card .form-control:focus,
+.auth-card .form-select:focus {
+    border-color: #087F80;
+    box-shadow: 0 0 0 0.2rem rgba(8, 127, 128, 0.15);
+}
+
+/* Selected-university badge */
+.uni-badge {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background-color: #E8F4F2;
+    border-left: 4px solid #087F80;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 22px;
+}
+
+.uni-badge small { display: block; color: #6B8082; font-size: 12px; }
+.uni-badge strong { color: #14545B; font-size: 15px; }
+.uni-badge a { color: #087F80; font-weight: bold; font-size: 14px; white-space: nowrap; }
+.uni-badge a:hover, .auth-link:hover { color: #14545B; }
+
+.auth-link { color: #087F80; font-weight: 600; text-decoration: none; }
+.auth-alt { color: #6B8082; }
+
+@media (max-width: 576px) {
+    .auth-section { padding: 30px 0 40px; }
+    .auth-card { padding: 26px 20px; }
+    .auth-card h1 { font-size: 23px; }
+}

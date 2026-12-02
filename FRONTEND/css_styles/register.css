@@ -1,0 +1,52 @@
+/* ================= REGISTER PAGE (extends login.css) ================= */
+
+.register-card { max-width: 640px; }
+
+.step-text { color: #43565C; font-weight: 500; }
+
+.form-title { color: #14545B; font-size: 22px; font-weight: bold; margin-bottom: 18px; }
+
+/* Account-type selection cards */
+.type-card {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+    background-color: #FFFFFF;
+    border: 2px solid #CFE3E1;
+    border-radius: 12px;
+    padding: 20px;
+    color: #43565C;
+    font-size: 14px;
+    line-height: 1.5;
+    transition: 0.3s ease;
+}
+
+.type-card strong { color: #14545B; font-size: 17px; }
+
+.type-card:hover,
+.type-card:focus-visible {
+    background-color: #E8F4F2;
+    border-color: #087F80;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 18px rgba(20, 84, 91, 0.12);
+    outline: none;
+}
+
+.type-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: #087F80;
+    color: #FFFFFF;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 576px) {
+    .form-title { font-size: 19px; }
+}
