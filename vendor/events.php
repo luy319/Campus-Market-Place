@@ -1,109 +1,10 @@
-
 <?php
+require_once __DIR__ . '/includes/bootstrap.php';
 
-session_start();
+$role = $_SESSION['role'] ?? 'guest';
+$isLoggedIn = isset($_SESSION['user_id']);
 
-require_once __DIR__ . '/../config/database.php';
-
-// Ensure the user is logged in as a vendor
-if (
-    !isset($_SESSION['user_id']) ||
-    ($_SESSION['role'] ?? '') !== 'vendor'
-) {
-    die("Access denied. Please log in with a vendor account.");
-}
-
-// Get vendor profile
-$vendorStmt = $pdo->prepare("
-    SELECT vendor_id, business_name, approval_status
-    FROM vendor_profiles
-    WHERE user_id = ?
-");
-
-$vendorStmt->execute([$_SESSION['user_id']]);
-$vendor = $vendorStmt->fetch();
-
-if (!$vendor) {
-    die("Vendor profile not found.");
-}
-
-$message = "";
-
-// Handle stall application
-if (
-    $_SERVER['REQUEST_METHOD'] === 'POST' &&
-    isset($_POST['apply_event'])
-) {
-    if ($vendor['approval_status'] !== 'approved') {
-        $message = "Your vendor account must be approved before applying for event stalls.";
-
-    } else {
-        $eventId = (int)($_POST['event_id'] ?? 0);
-        $category = trim($_POST['product_category'] ?? '');
-        $notes = trim($_POST['notes'] ?? '');
-
-        if ($eventId <= 0 || $category === '') {
-            $message = "Please select an event and enter your product category.";
-
-        } else {
-            try {
-                // Confirm that the event is published
-                $eventCheck = $pdo->prepare("
-                    SELECT event_id
-                    FROM events
-                    WHERE event_id = ?
-                    AND event_status = 'published'
-                ");
-
-                $eventCheck->execute([$eventId]);
-
-                if (!$eventCheck->fetch()) {
-                    $message = "This event is not available for applications.";
-
-                } else {
-                    // Prevent duplicate applications
-                    $existing = $pdo->prepare("
-                        SELECT application_id
-                        FROM event_applications
-                        WHERE event_id = ?
-                        AND vendor_id = ?
-                    ");
-
-                    $existing->execute([
-                        $eventId,
-                        $vendor['vendor_id']
-                    ]);
-
-                    if ($existing->fetch()) {
-                        $message = "You have already applied for this event.";
-
-                    } else {
-                        $insert = $pdo->prepare("
-                            INSERT INTO event_applications
-                            (event_id, vendor_id, product_category, notes)
-                            VALUES (?, ?, ?, ?)
-                        ");
-
-                        $insert->execute([
-                            $eventId,
-                            $vendor['vendor_id'],
-                            $category,
-                            $notes
-                        ]);
-
-                        $message = "Your stall application has been submitted successfully.";
-                    }
-                }
-
-            } catch (PDOException $e) {
-                error_log($e->getMessage());
-                $message = "Unable to submit your application. Please try again.";
-            }
-        }
-    }
-}
-
-// Fetch published events
+// Fetch all published campus events
 $events = $pdo->query("
     SELECT *
     FROM events
@@ -111,279 +12,204 @@ $events = $pdo->query("
     ORDER BY event_date ASC
 ")->fetchAll();
 
-// Fetch this vendor's applications
-$appStmt = $pdo->prepare("
+// Fetch allocated stalls and vendor info grouped by event_id
+$stallsByEvent = [];
+$stallStmt = $pdo->query("
     SELECT
-        ea.application_id,
-        ea.application_status,
-        ea.product_category,
-        ea.notes,
-        e.event_name,
-        e.event_date,
-        e.venue,
+        s.event_id,
         s.stall_number,
-        s.stall_location
-    FROM event_applications ea
-    JOIN events e ON ea.event_id = e.event_id
-    LEFT JOIN stalls s
-        ON s.event_id = ea.event_id
-        AND s.vendor_id = ea.vendor_id
-    WHERE ea.vendor_id = ?
-    ORDER BY ea.created_at DESC
+        s.stall_location,
+        vp.business_name,
+        ea.product_category
+    FROM stalls s
+    JOIN vendor_profiles vp ON s.vendor_id = vp.vendor_id
+    LEFT JOIN event_applications ea
+        ON ea.event_id = s.event_id
+        AND ea.vendor_id = s.vendor_id
+    ORDER BY s.stall_number ASC
 ");
-
-$appStmt->execute([$vendor['vendor_id']]);
-$applications = $appStmt->fetchAll();
-
+foreach ($stallStmt->fetchAll() as $row) {
+    $stallsByEvent[(int)$row['event_id']][] = $row;
+}
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Vendor Events | Campus Marketplace</title>
-
+    <title>Campus Events &amp; Stalls | Campus Marketplace</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #E8F6F3;
+            color: #1A2E2E;
+        }
+        .cm-navbar {
+            background-color: #0A3636;
+        }
+        .cm-banner {
+            background: linear-gradient(135deg, #0A3636 0%, #0D7377 100%);
+            color: #ffffff;
+            border-radius: 14px;
+        }
+        .btn-teal {
+            background-color: #0D7377;
+            color: #ffffff;
+            border: none;
+        }
+        .btn-teal:hover {
+            background-color: #0A3636;
+            color: #ffffff;
+        }
+        .badge-mint {
+            background-color: #CCF2EA;
+            color: #0A3636;
+        }
+        .stall-pill {
+            background-color: #F4FBF9;
+            border-left: 4px solid #0D7377;
+        }
+    </style>
 </head>
+<body>
 
-<body class="bg-light">
+<!-- Shared Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-dark cm-navbar shadow-sm mb-4">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="web.php">Campus Marketplace</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
 
-<div class="container py-4">
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="web.php">Marketplace</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="events.php">Campus Events</a>
+                </li>
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold">Campus Events</h2>
-            <p class="text-muted mb-0">
-                Welcome, <?= htmlspecialchars($vendor['business_name'], ENT_QUOTES, 'UTF-8') ?>
-            </p>
+                <?php if ($role === 'vendor'): ?>
+                    <li class="nav-item">
+                        <a class="nav-link fw-semibold" href="vendor/events.php" style="color:#CCF2EA;">
+                            My Event Stalls
+                        </a>
+                    </li>
+                <?php elseif ($role === 'admin'): ?>
+                    <li class="nav-item">
+                        <a class="nav-link fw-semibold" href="admin/events.php" style="color:#CCF2EA;">
+                            Manage Events
+                        </a>
+                    </li>
+                <?php endif; ?>
+            </ul>
+
+            <div class="d-flex align-items-center gap-2">
+                <?php if ($isLoggedIn): ?>
+                    <span class="badge badge-mint px-3 py-2">
+                        Role: <?= htmlspecialchars(ucfirst($role), ENT_QUOTES, 'UTF-8') ?>
+                    </span>
+                    <a href="logout.php" class="btn btn-outline-light btn-sm">Logout</a>
+                <?php else: ?>
+                    <a href="login.php" class="btn btn-outline-light btn-sm">Login</a>
+                    <a href="register.php" class="btn btn-light btn-sm fw-semibold" style="color:#0A3636;">Register</a>
+                <?php endif; ?>
+            </div>
         </div>
+    </div>
+</nav>
 
-        <a href="../events.php" class="btn btn-outline-dark">
-            View Marketplace Events
-        </a>
+<div class="container pb-5">
+
+    <!-- Page Header -->
+    <div class="cm-banner p-4 mb-4 shadow-sm d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Campus Pop-Up Events &amp; Vendor Stalls</h2>
+            <p class="mb-0 opacity-90">See upcoming campus markets, venue locations, and which student vendors have confirmed stalls.</p>
+        </div>
+        <div>
+            <?php if ($role === 'vendor'): ?>
+                <a href="vendor/events.php" class="btn btn-light fw-semibold" style="color:#0A3636;">Apply for a Stall</a>
+            <?php elseif ($role === 'admin'): ?>
+                <a href="admin/events.php" class="btn btn-light fw-semibold" style="color:#0A3636;">Create / Manage Events</a>
+            <?php endif; ?>
+        </div>
     </div>
 
-    <?php if ($message !== ''): ?>
-
-        <div class="alert alert-info">
-            <?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') ?>
-        </div>
-
-    <?php endif; ?>
-
-    <?php if ($vendor['approval_status'] !== 'approved'): ?>
-
-        <div class="alert alert-warning">
-            Your vendor account is currently
-            <strong><?= htmlspecialchars($vendor['approval_status'], ENT_QUOTES, 'UTF-8') ?></strong>.
-            You can view events, but you cannot apply for stalls until your account is approved.
-        </div>
-
-    <?php endif; ?>
-
-    <h4 class="fw-bold mb-3">Available Campus Events</h4>
-
+    <!-- Events List -->
     <?php if (empty($events)): ?>
-
-        <div class="alert alert-secondary">
-            There are no published campus events at the moment.
+        <div class="alert bg-white border-0 shadow-sm">
+            No campus events are currently published. Check back soon!
         </div>
-
     <?php else: ?>
-
         <div class="row g-4">
-
             <?php foreach ($events as $event): ?>
+                <?php $eventStalls = $stallsByEvent[(int)$event['event_id']] ?? []; ?>
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body p-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <span class="badge badge-mint mb-2">
+                                        <?= htmlspecialchars($event['venue'], ENT_QUOTES, 'UTF-8') ?>
+                                    </span>
+                                    <h4 class="fw-bold mb-1" style="color:#0A3636;">
+                                        <?= htmlspecialchars($event['event_name'], ENT_QUOTES, 'UTF-8') ?>
+                                    </h4>
+                                </div>
+                                <span class="badge bg-dark px-3 py-2">
+                                    <?= htmlspecialchars(date('M j, Y \a\t g:i A', strtotime($event['event_date'])), ENT_QUOTES, 'UTF-8') ?>
+                                </span>
+                            </div>
 
-                <div class="col-md-6">
-
-                    <div class="card shadow-sm h-100">
-
-                        <div class="card-body">
-
-                            <h5 class="fw-bold">
-                                <?= htmlspecialchars($event['event_name'], ENT_QUOTES, 'UTF-8') ?>
-                            </h5>
-
-                            <p class="text-muted small mb-2">
-                                Venue:
-                                <?= htmlspecialchars($event['venue'], ENT_QUOTES, 'UTF-8') ?>
-                            </p>
-
-                            <p class="text-muted small">
-                                Date:
-                                <?= htmlspecialchars($event['event_date'], ENT_QUOTES, 'UTF-8') ?>
-                            </p>
-
-                            <p>
+                            <p class="text-muted mb-4">
                                 <?= nl2br(htmlspecialchars($event['description'] ?? '', ENT_QUOTES, 'UTF-8')) ?>
                             </p>
 
-                            <?php if ($vendor['approval_status'] === 'approved'): ?>
+                            <h6 class="fw-bold mb-3" style="color:#0A3636;">
+                                Confirmed Vendor Stalls (<?= count($eventStalls) ?>)
+                            </h6>
 
-                                <hr>
-
-                                <form method="POST">
-
-                                    <input type="hidden" name="event_id"
-                                           value="<?= (int)$event['event_id'] ?>">
-
-                                    <div class="mb-3">
-
-                                        <label class="form-label">
-                                            Product Category
-                                        </label>
-
-                                        <input
-                                            type="text"
-                                            name="product_category"
-                                            class="form-control"
-                                            placeholder="e.g. Food, Clothing, Accessories"
-                                            required
-                                        >
-
-                                    </div>
-
-                                    <div class="mb-3">
-
-                                        <label class="form-label">
-                                            Additional Notes
-                                        </label>
-
-                                        <textarea
-                                            name="notes"
-                                            class="form-control"
-                                            rows="2"
-                                            placeholder="Tell us about your products"
-                                        ></textarea>
-
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        name="apply_event"
-                                        value="1"
-                                        class="btn btn-primary"
-                                    >
-                                        Apply for Stall
-                                    </button>
-
-                                </form>
-
+                            <?php if (empty($eventStalls)): ?>
+                                <p class="small text-muted mb-0">No vendor stalls allocated yet for this event.</p>
+                            <?php else: ?>
+                                <div class="row g-3">
+                                    <?php foreach ($eventStalls as $stall): ?>
+                                        <div class="col-md-4">
+                                            <div class="p-3 rounded stall-pill h-100">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="fw-bold" style="color:#0A3636;">
+                                                        <?= htmlspecialchars($stall['business_name'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </span>
+                                                    <span class="badge badge-mint">
+                                                        Stall <?= htmlspecialchars($stall['stall_number'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </span>
+                                                </div>
+                                                <?php if (!empty($stall['product_category'])): ?>
+                                                    <div class="small fw-semibold" style="color:#0D7377;">
+                                                        <?= htmlspecialchars($stall['product_category'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </div>
+                                                <?php endif; ?>
+                                                <div class="small text-muted">
+                                                    Location: <?= htmlspecialchars($stall['stall_location'], ENT_QUOTES, 'UTF-8') ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
                             <?php endif; ?>
-
                         </div>
-
                     </div>
-
                 </div>
-
             <?php endforeach; ?>
-
         </div>
-
-    <?php endif; ?>
-
-    <hr class="my-5">
-
-    <h4 class="fw-bold mb-3">My Stall Applications</h4>
-
-    <?php if (empty($applications)): ?>
-
-        <p class="text-muted">You have not submitted any stall applications yet.</p>
-
-    <?php else: ?>
-
-        <div class="table-responsive">
-
-            <table class="table table-bordered table-hover bg-white">
-
-                <thead class="table-dark">
-
-                    <tr>
-                        <th>Event</th>
-                        <th>Date</th>
-                        <th>Category</th>
-                        <th>Status</th>
-                        <th>Stall Details</th>
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                    <?php foreach ($applications as $application): ?>
-
-                        <tr>
-
-                            <td>
-                                <?= htmlspecialchars($application['event_name'], ENT_QUOTES, 'UTF-8') ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($application['event_date'], ENT_QUOTES, 'UTF-8') ?>
-                            </td>
-
-                            <td>
-                                <?= htmlspecialchars($application['product_category'], ENT_QUOTES, 'UTF-8') ?>
-                            </td>
-
-                            <td>
-
-                                <?php if ($application['application_status'] === 'approved'): ?>
-
-                                    <span class="badge bg-success">Approved</span>
-
-                                <?php elseif ($application['application_status'] === 'rejected'): ?>
-
-                                    <span class="badge bg-danger">Rejected</span>
-
-                                <?php else: ?>
-
-                                    <span class="badge bg-warning text-dark">Pending</span>
-
-                                <?php endif; ?>
-
-                            </td>
-
-                            <td>
-
-                                <?php if ($application['stall_number']): ?>
-
-                                    Stall:
-                                    <?= htmlspecialchars($application['stall_number'], ENT_QUOTES, 'UTF-8') ?>
-
-                                    <br>
-
-                                    Location:
-                                    <?= htmlspecialchars($application['stall_location'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-
-                                <?php else: ?>
-
-                                    Not yet allocated
-
-                                <?php endif; ?>
-
-                            </td>
-
-                        </tr>
-
-                    <?php endforeach; ?>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
     <?php endif; ?>
 
 </div>
 
+<!-- Campus Shopper Helper AI Widget -->
+<script src="assets/js/ai_chat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
 </body>
 </html>
