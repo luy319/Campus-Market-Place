@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS campus_marketplace
+CREATE DATABASE IF NOT EXISTS campus_marketplace_test
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 
-USE campus_marketplace;
+USE campus_marketplace_test;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
@@ -27,7 +27,7 @@ CREATE TABLE users (
     full_name VARCHAR(120) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('student', 'vendor', 'admin') NOT NULL DEFAULT 'student',
+    role ENUM('student', 'faculty', 'vendor', 'admin') NOT NULL DEFAULT 'student',
     phone VARCHAR(30) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -55,6 +55,7 @@ CREATE TABLE products (
     stock_quantity INT NOT NULL DEFAULT 0,
     availability_status ENUM('available', 'out_of_stock', 'hidden') NOT NULL DEFAULT 'available',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(vendor_id) ON DELETE CASCADE
 );
 
@@ -73,6 +74,7 @@ CREATE TABLE cart_items (
     product_id INT NOT NULL,
     quantity INT NOT NULL DEFAULT 1,
     added_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (cart_id, product_id),
     FOREIGN KEY (cart_id) REFERENCES shopping_carts(cart_id) ON DELETE CASCADE,
     FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE
 );
@@ -83,9 +85,11 @@ CREATE TABLE orders (
     user_id INT NOT NULL,
     total_amount DECIMAL(10, 2) NOT NULL,
     order_status ENUM('pending', 'confirmed', 'ready_for_pickup', 'completed', 'cancelled') NOT NULL DEFAULT 'pending',
+    payment_status ENUM('pending', 'paid', 'failed', 'refunded') NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
+
 
 -- 7. Order Items
 CREATE TABLE order_items (
@@ -96,9 +100,10 @@ CREATE TABLE order_items (
     quantity INT NOT NULL,
     unit_price DECIMAL(10, 2) NOT NULL,
     FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
-    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE CASCADE,
-    FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(vendor_id) ON DELETE CASCADE
+    FOREIGN KEY (product_id) REFERENCES products(product_id) ON DELETE RESTRICT,
+    FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(vendor_id) ON DELETE RESTRICT
 );
+
 
 -- 8. Events (Person 4 Module)
 CREATE TABLE events (
@@ -158,11 +163,12 @@ CREATE TABLE notifications (
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 
+
 -- 12. AI Chat Logs (Person 4 Module)
 CREATE TABLE ai_chat_logs (
     log_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NULL,
-    user_role VARCHAR(20) NOT NULL DEFAULT 'student',
+    user_role ENUM('student', 'faculty', 'vendor', 'admin') NOT NULL DEFAULT 'student',
     user_message TEXT NOT NULL,
     ai_response TEXT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -170,12 +176,11 @@ CREATE TABLE ai_chat_logs (
 );
 
 
-
 INSERT INTO users (user_id, full_name, email, password_hash, role, phone) VALUES
-(1, 'Ama Mensah', 'ama.mensah@ashesi.edu.gh', '$2y$10$demoHashStudent1', 'student', '+233240000001'),
-(2, 'Kwame Boateng', 'kwame.boateng@ashesi.edu.gh', '$2y$10$demoHashVendor1', 'vendor', '+233240000002'),
-(3, 'Efua Asante', 'efua.asante@ashesi.edu.gh', '$2y$10$demoHashVendor2', 'vendor', '+233240000003'),
-(4, 'Dr. Kofi Osei', 'kofi.osei@ashesi.edu.gh', '$2y$10$demoHashAdmin1', 'admin', '+233240000004');
+(1, 'Ama Mensah', 'ama.mensah@ashesi.edu.gh', '$2y$10$EJ5BocYBHaaNB6RuzMgJKO6sHJIMi/j5Ccfh1vK6wXmR.Y.SagsHW', 'student', '+233240000001'),
+(2, 'Kwame Boateng', 'kwame.boateng@ashesi.edu.gh', '$2y$10$EJ5BocYBHaaNB6RuzMgJKO6sHJIMi/j5Ccfh1vK6wXmR.Y.SagsHW', 'vendor', '+233240000002'),
+(3, 'Efua Asante', 'efua.asante@ashesi.edu.gh', '$2y$10$EJ5BocYBHaaNB6RuzMgJKO6sHJIMi/j5Ccfh1vK6wXmR.Y.SagsHW', 'vendor', '+233240000003'),
+(4, 'Dr. Kofi Osei', 'kofi.osei@ashesi.edu.gh', '$2y$10$EJ5BocYBHaaNB6RuzMgJKO6sHJIMi/j5Ccfh1vK6wXmR.Y.SagsHW', 'admin', '+233240000004');
 
 INSERT INTO vendor_profiles (vendor_id, user_id, business_name, business_description, contact_information, approval_status) VALUES
 (1, 2, 'Berekuso Bites & Smoothies', 'Fresh fruit smoothies, meat pies, and spicy kelewele boxes made on campus.', 'Instagram: @berekusobites | +233240000002', 'approved'),

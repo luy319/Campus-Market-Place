@@ -4,7 +4,9 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // 1. Load database connection ($pdo or $conn)
-if (file_exists(__DIR__ . '/../config/db.php')) {
+if (file_exists(__DIR__ . '/../config/database.php')) {
+    require_once __DIR__ . '/../config/database.php';
+} elseif (file_exists(__DIR__ . '/../config/db.php')) {
     require_once __DIR__ . '/../config/db.php';
 } elseif (file_exists(__DIR__ . '/../db.php')) {
     require_once __DIR__ . '/../db.php';
