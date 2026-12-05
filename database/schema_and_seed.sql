@@ -211,3 +211,12 @@ INSERT INTO notifications (notification_id, user_id, title, message, type, link,
 (1, 2, 'Stall A-01 Assigned', 'Your application for Campus Cultural & Entrepreneurship Week was approved. You are assigned to Stall A-01 (North Courtyard - Near Power Pillar).', 'stall', 'vendor/events.php', 0),
 (2, 1, 'New Campus Event Published', 'Campus Cultural & Entrepreneurship Week is now live! Browse participating vendors and stalls.', 'event', 'events.php', 0),
 (3, 4, 'New Vendor Application', 'Ashesi Craft & Tech Hub applied for a stall at Campus Cultural & Entrepreneurship Week.', 'stall', 'admin/events.php', 0);
+
+-- Multi-campus, image & notification support
+ALTER TABLE users ADD COLUMN campus VARCHAR(100) NOT NULL DEFAULT 'Ashesi University';
+ALTER TABLE vendor_profiles ADD COLUMN campus VARCHAR(100) NOT NULL DEFAULT 'Ashesi University';
+ALTER TABLE vendor_profiles ADD COLUMN logo_url VARCHAR(255) DEFAULT NULL;
+ALTER TABLE products ADD COLUMN image_url VARCHAR(255) DEFAULT NULL;
+ALTER TABLE events ADD COLUMN campus VARCHAR(100) NOT NULL DEFAULT 'Ashesi University';
+ALTER TABLE events ADD COLUMN image_url VARCHAR(255) DEFAULT NULL;
+ALTER TABLE notifications ADD COLUMN link_url VARCHAR(255) DEFAULT NULL;
