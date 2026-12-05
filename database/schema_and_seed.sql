@@ -220,3 +220,7 @@ ALTER TABLE products ADD COLUMN image_url VARCHAR(255) DEFAULT NULL;
 ALTER TABLE events ADD COLUMN campus VARCHAR(100) NOT NULL DEFAULT 'Ashesi University';
 ALTER TABLE events ADD COLUMN image_url VARCHAR(255) DEFAULT NULL;
 ALTER TABLE notifications ADD COLUMN link_url VARCHAR(255) DEFAULT NULL;
+
+-- Orders & order items tables
+CREATE TABLE IF NOT EXISTS orders (order_id INT AUTO_INCREMENT PRIMARY KEY, buyer_id INT NOT NULL, total_amount DECIMAL(10,2) NOT NULL, fulfilment ENUM('pickup','delivery') NOT NULL DEFAULT 'pickup', delivery_address VARCHAR(255) DEFAULT NULL, delivery_instructions TEXT DEFAULT NULL, payment_method VARCHAR(50) NOT NULL DEFAULT 'mobile_money', payment_status ENUM('pending','paid') NOT NULL DEFAULT 'pending', order_status VARCHAR(40) NOT NULL DEFAULT 'pending', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS order_items (order_item_id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, product_id INT NOT NULL, vendor_id INT NOT NULL, product_name VARCHAR(150) NOT NULL, price DECIMAL(10,2) NOT NULL, quantity INT NOT NULL DEFAULT 1, item_status VARCHAR(40) NOT NULL DEFAULT 'pending');

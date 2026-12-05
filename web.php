@@ -131,6 +131,7 @@ try {
 
 $role = $_SESSION['role'] ?? 'guest';
 $isLoggedIn = isset($_SESSION['user_id']);
+$cartCount = isset($_SESSION['cart']) && is_array($_SESSION['cart']) ? array_sum($_SESSION['cart']) : 0;
 $browseAll = isset($_GET['browse']) || isset($_GET['clear_campus']);
 
 if (!empty(trim($_GET['campus'] ?? ''))) {
@@ -284,9 +285,22 @@ if ($selectedCampus !== null) {
                 <li class="nav-item">
                     <a class="nav-link" href="events.php">Campus Events</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="cart.php">
+                        Cart <span class="badge badge-mint ms-1"><?= (int)$cartCount ?></span>
+                    </a>
+                </li>
+                <?php if ($isLoggedIn): ?>
+                    <li class="nav-item">
+                        <a class="nav-link" href="orders.php">My Orders</a>
+                    </li>
+                <?php endif; ?>
                 <?php if ($role === 'vendor'): ?>
                     <li class="nav-item">
                         <a class="nav-link fw-semibold" href="vendor/events.php" style="color:#CCF2EA;">My Event Stalls</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link fw-semibold" href="vendor_orders.php" style="color:#CCF2EA;">Vendor Orders</a>
                     </li>
                 <?php elseif ($role === 'admin'): ?>
                     <li class="nav-item">
@@ -561,6 +575,9 @@ if ($selectedCampus !== null) {
                                 </span>
                                 <span class="badge badge-mint"><?= htmlspecialchars($prod['category'] ?? 'Item', ENT_QUOTES, 'UTF-8') ?></span>
                             </div>
+                            <a href="cart.php?add=<?= (int)$prod['product_id'] ?>" class="btn btn-teal btn-sm w-100 mt-3 fw-semibold">
+                                + Add to Cart
+                            </a>
                         </div>
                     </div>
                 </div>

@@ -1,12 +1,8 @@
-/* ==========================================================
-   register.js
-   Flow: choose account type -> show matching form -> validate
-   -> AuthService.register() (backend later)
-   ========================================================== */
+
 
 const STORAGE_KEY = "cm_university";
 
-// ---------- Selected university (must exist) ----------
+// Selected university (must exist) 
 let university = null;
 try { university = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
 if (!university || !university.id) {
@@ -14,33 +10,22 @@ if (!university || !university.id) {
 }
 document.getElementById("universityName").textContent = university ? university.name : "";
 
-// ---------- AuthService: the ONLY place that talks to a backend ----------
+
 const BACKEND_CONNECTED = false;
 
 const AuthService = {
     register: async function (payload) {
-        // payload includes universityId so the backend can attach the
-        // account to ONE university. The backend must enforce that
-        // separation itself; localStorage is not security.
-        if (!BACKEND_CONNECTED) {
+    
             return { ok: false, notConnected: true };
-        }
-        /* Example for later:
-        const res = await fetch("/api/auth/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        return await res.json();
-        */
+        
+    
     }
 };
 
 // Where each account type will go after signing up (pages not built yet)
 const DASHBOARDS = { student: "customer-dashboard.html", vendor: "vendor-dashboard.html" };
 
-// ---------- Form definitions ----------
-// To change a form, edit these lists. type: text | email | tel | password | select
+
 const PASSWORD_FIELDS = [
     { id: "password",        label: "Password",         type: "password", required: true, minLength: 8, hint: "At least 8 characters." },
     { id: "confirmPassword", label: "Confirm password", type: "password", required: true, matches: "password" }
@@ -65,12 +50,12 @@ const FORMS = {
             { id: "studentId",    label: "Student ID number (if applicable)", type: "text", required: false },
             { id: "phone",        label: "Phone number",  type: "tel",  required: true, placeholder: "e.g. 0241234567" },
             { id: "businessCategory", label: "Business category", type: "select", required: true,
-              options: ["Electronics", "Fashion", "Food", "Scholastics", "Services", "Events", "Other"] }
+            options: ["Electronics", "Fashion", "Food", "Scholastics", "Services", "Events", "Other"] }
         ].concat(PASSWORD_FIELDS)
     }
 };
 
-// ---------- Elements ----------
+// Elements
 const typeStep = document.getElementById("typeStep");
 const formStep = document.getElementById("formStep");
 const container = document.getElementById("fieldsContainer");
@@ -78,7 +63,7 @@ const form = document.getElementById("registerForm");
 const messageBox = document.getElementById("formMessage");
 let accountType = null;
 
-// ---------- Build the form ----------
+// Build the form 
 function buildForm(type) {
     accountType = type;
     document.getElementById("formTitle").textContent = FORMS[type].title;
@@ -129,7 +114,7 @@ function buildForm(type) {
     formStep.classList.remove("d-none");
 }
 
-// ---------- Validation ----------
+//  Validation 
 // Returns an error message, or "" if the field is fine
 function validateField(f) {
     const value = document.getElementById(f.id).value.trim();
@@ -161,7 +146,7 @@ function showFieldError(id, message) {
     input.parentElement.querySelector(".invalid-feedback").textContent = message;
 }
 
-// ---------- Events ----------
+//  Events 
 document.querySelectorAll(".type-card").forEach(function (card) {
     card.addEventListener("click", function () { buildForm(card.dataset.type); });
 });

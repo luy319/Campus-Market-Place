@@ -1,21 +1,9 @@
-/* ==========================================================
-   universities.js
-   - Renders university cards
-   - Search filtering
-   - Saves the chosen university to localStorage
-   ----------------------------------------------------------
-   TO ADD A UNIVERSITY: add one object to the UNIVERSITIES
-   array below. Set featured: true to show it on first load.
-   Every university needs a UNIQUE id (lowercase-with-dashes).
 
-   NOTE: localStorage is for front-end demonstration only.
-   Real university restrictions must be enforced by the backend.
-   ========================================================== */
 
 const STORAGE_KEY = "cm_university";   // same key is read by login.js and register.js
 
 const UNIVERSITIES = [
-    // ----- Featured (the initial ten) -----
+    // Featured (the initial ten) 
     { id: "ashesi",  name: "Ashesi University",                                  initials: "AU",    featured: true },
     { id: "ug",      name: "University of Ghana",                                initials: "UG",    featured: true },
     { id: "knust",   name: "Kwame Nkrumah University of Science and Technology", initials: "KNUST", featured: true },
@@ -27,7 +15,7 @@ const UNIVERSITIES = [
     { id: "gctu",    name: "Ghana Communication Technology University",          initials: "GCTU",  featured: true },
     { id: "uds",     name: "University for Development Studies",                 initials: "UDS",   featured: true },
 
-    // ----- Extra examples: only shown under "View All" or in search -----
+    //  Extra examples: only shown under "View All" or in search
     { id: "gimpa",   name: "Ghana Institute of Management and Public Administration", initials: "GIMPA", featured: false },
     { id: "uhas",    name: "University of Health and Allied Sciences",           initials: "UHAS",  featured: false },
     { id: "umat",    name: "University of Mines and Technology",                 initials: "UMaT",  featured: false },
@@ -35,10 +23,9 @@ const UNIVERSITIES = [
     { id: "mug",     name: "Methodist University Ghana",                         initials: "MUG",   featured: false }
 ];
 
-// Card colours (teal family plus accents), picked by position in the list.
 const COLORS = ["#087F80", "#14545B", "#176B75", "#C2571A", "#6A4C93", "#2E7D32", "#B23A48", "#1D6FA5"];
 
-// ---------- Page elements ----------
+// Page elements 
 const grid = document.getElementById("universityGrid");
 const searchInput = document.getElementById("universitySearch");
 const noResults = document.getElementById("noResults");
@@ -47,7 +34,7 @@ const listHeading = document.getElementById("listHeading");
 
 let showAll = false;   // false = featured only, true = full directory
 
-// ---------- Rendering ----------
+
 function renderCards(list) {
     grid.innerHTML = "";
     list.forEach(function (uni) {
@@ -94,14 +81,14 @@ function updateList() {
     noResults.classList.toggle("d-none", list.length > 0);
 }
 
-// ---------- Selecting a university ----------
+// Selecting a university 
 function selectUniversity(uni) {
     // Save ID and name so every other page can read them
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: uni.id, name: uni.name }));
     window.location.href = "login.html";
 }
 
-// ---------- Events ----------
+//  Events
 searchInput.addEventListener("input", updateList);
 
 viewAllBtn.addEventListener("click", function () {
@@ -111,7 +98,7 @@ viewAllBtn.addEventListener("click", function () {
     updateList();
 });
 
-// ---------- Request-a-university form ----------
+
 // BACKEND NEEDED: nothing is sent anywhere yet. Later, POST this to your API.
 const requestForm = document.getElementById("requestForm");
 requestForm.addEventListener("submit", function (e) {
@@ -127,7 +114,7 @@ requestForm.addEventListener("submit", function (e) {
     if (!nameOk || !emailOk) return;
 
     msg.textContent = "Your request is valid, but sending requests needs a backend, " +
-                      "so it has NOT been delivered yet.";
+                    "so it has NOT been delivered yet.";
     msg.classList.remove("d-none");
     requestForm.reset();
 });

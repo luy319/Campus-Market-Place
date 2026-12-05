@@ -1,95 +1,53 @@
-
 <?php
-require_once 'setup.php';
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/notification_helper.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SESSION['role'] ?? '') !== 'vendor') {
     header("Location: vendor_orders.php");
     exit;
 }
 
-$order_id = (int) ($_POST['order_id'] ?? 0);
-$vendor_index = (int) ($_POST['vendor_index'] ?? -1);
-$new_status = $_POST['status'] ?? '';
+$itemId = (int)($_POST['order_item_id'] ?? 0);
+$newStatus = $_POST['status'] ?? '';
 
-// Temporary vendor ID for testing
-$vendor_id = 101;
-
-$allowed_statuses = [
-    'accepted',
-    'preparing',
-    'ready',
-    'out_for_delivery',
-    'completed',
-    'rejected'
-];
-
-if (!in_array($new_status, $allowed_statuses, true)) {
-    exit("Invalid order status.");
+$allowed = ['accepted', 'preparing', 'ready', 'out_for_delivery', 'completed', 'rejected'];
+if (!in_array($newStatus, $allowed, true)) {
+    exit("Invalid status.");
 }
 
-if (!isset($_SESSION['orders'][$order_id]['vendor_orders'][$vendor_index])) {
-    exit("Order not found.");
+$stmt = $pdo->prepare("
+    SELECT oi.*, o.buyer_id, o.fulfilment
+    FROM order_items oi
+    JOIN orders o ON oi.order_id = o.order_id
+    WHERE oi.order_item_id = ?
+");
+$stmt->execute([$itemId]);
+$row = $stmt->fetch();
+
+if (!$row) {
+    exit("Order item not found.");
 }
 
-$order = &$_SESSION['orders'][$order_id];
+$upd = $pdo->prepare("UPDATE order_items SET item_status = ? WHERE order_item_id = ?");
+$upd->execute([$newStatus, $itemId]);
 
-$vendor_order = &$order['vendor_orders'][$vendor_index];
-
-// Check vendor ownership
-if ($vendor_order['vendor_id'] != $vendor_id) {
-    exit("You are not authorised to update this order.");
-}
-
-// Prevent invalid fulfilment statuses
-if ($order['fulfilment'] === 'pickup' &&
-    $new_status === 'out_for_delivery') {
-    exit("Invalid status for pickup.");
-}
-
-if ($order['fulfilment'] === 'delivery' &&
-    $new_status === 'ready') {
-    exit("Use out for delivery for delivery orders.");
-}
-
-// Update status
-$vendor_order['status'] = $new_status;
-
-// Update overall order status
-$statuses = array_column($order['vendor_orders'], 'status');
-
-if (count(array_filter($statuses, fn($s) => $s === 'completed')) === count($statuses)) {
-    $order['order_status'] = 'completed';
-} elseif (in_array('rejected', $statuses, true)) {
-    $order['order_status'] = 'partially_rejected';
-} else {
-    $order['order_status'] = 'processing';
-}
-
-// Create student notification
 $messages = [
-    'accepted' => 'Your order has been accepted.',
-    'preparing' => 'Your order is being prepared.',
-    'ready' => 'Your order is ready for pickup.',
-    'out_for_delivery' => 'Your order is out for delivery.',
-    'completed' => 'Your order has been completed.',
-    'rejected' => 'Your order has been rejected.'
+    'accepted'         => 'Your order has been accepted by the vendor.',
+    'preparing'        => 'Your order is now being prepared.',
+    'ready'            => 'Your order is ready for campus pickup!',
+    'out_for_delivery' => 'Your order is out for delivery!',
+    'completed'        => 'Your order has been completed.',
+    'rejected'         => 'Your order item was rejected by the vendor.',
 ];
 
-if (!isset($_SESSION['notifications'])) {
-    $_SESSION['notifications'] = [];
-}
-
-$_SESSION['notifications'][] = [
-    'buyer_id' => $order['buyer_id'],
-    'order_id' => $order_id,
-    'message' => $messages[$new_status],
-    'created_at' => date('Y-m-d H:i:s'),
-    'read' => false
-];
-
-unset($vendor_order, $order);
+createNotification(
+    $pdo,
+    (int)$row['buyer_id'],
+    "Order #{$row['order_id']} Update",
+    "{$row['product_name']}: " . ($messages[$newStatus] ?? 'Status updated.'),
+    'order',
+    'orders.php'
+);
 
 header("Location: vendor_orders.php");
 exit;
-
-?>
