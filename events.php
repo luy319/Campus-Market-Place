@@ -2,6 +2,7 @@
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/config/dev_session.php';
 require_once __DIR__ . '/includes/notification_helper.php';
+require_once __DIR__ . '/includes/bootstrap.php';
 
 // Fetch Published Events
 $events = $pdo->query("SELECT * FROM events WHERE event_status = 'published' ORDER BY event_date ASC")->fetchAll();
@@ -9,7 +10,7 @@ $events = $pdo->query("SELECT * FROM events WHERE event_status = 'published' ORD
 // Prepare query to fetch ONLY approved participating vendors + their stall + sample products
 $vendorStmt = $pdo->prepare("
     SELECT vp.vendor_id, vp.business_name, vp.business_description, vp.contact_information,
-           ea.product_category, s.stall_number, s.stall_location
+        ea.product_category, s.stall_number, s.stall_location
     FROM event_applications ea
     JOIN vendor_profiles vp ON ea.vendor_id = vp.vendor_id
     LEFT JOIN stalls s ON s.event_id = ea.event_id AND s.vendor_id = ea.vendor_id
