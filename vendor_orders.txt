@@ -1,0 +1,134 @@
+
+<?php
+require_once 'setup.php';
+
+// Temporary vendor ID for testing
+$vendor_id = 101;
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vendor Orders</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Vendor Order Management</h1>
+
+    <?php
+
+    $found = false;
+
+    foreach ($_SESSION['orders'] as $order):
+
+        foreach ($order['vendor_orders'] as $index => $vendor_order):
+
+            if ($vendor_order['vendor_id'] != $vendor_id) {
+                continue;
+            }
+
+            $found = true;
+
+    ?>
+
+        <div class="order-card">
+
+            <h3>Order #<?= $order['order_id'] ?></h3>
+
+            <p>
+                Fulfilment:
+                <?= htmlspecialchars($order['fulfilment']) ?>
+            </p>
+
+            <p>
+                Current status:
+                <strong>
+                    <?= htmlspecialchars($vendor_order['status']) ?>
+                </strong>
+            </p>
+
+            <h4>Products</h4>
+
+            <?php foreach ($vendor_order['items'] as $item): ?>
+
+                <p>
+                    <?= htmlspecialchars($item['product_name']) ?>
+                    × <?= $item['quantity'] ?>
+                </p>
+
+            <?php endforeach; ?>
+
+            <form action="update_order.php" method="POST">
+
+                <input
+                    type="hidden"
+                    name="order_id"
+                    value="<?= $order['order_id'] ?>"
+                >
+
+                <input
+                    type="hidden"
+                    name="vendor_index"
+                    value="<?= $index ?>"
+                >
+
+                <label>Update order status:</label>
+
+                <select name="status" required>
+
+                    <option value="accepted">Accepted</option>
+
+                    <option value="preparing">Preparing</option>
+
+                    <?php if ($order['fulfilment'] === 'pickup'): ?>
+
+                        <option value="ready">Ready for pickup</option>
+
+                    <?php else: ?>
+
+                        <option value="out_for_delivery">
+                            Out for delivery
+                        </option>
+
+                        <option value="completed">Delivered</option>
+
+                    <?php endif; ?>
+
+                    <option value="rejected">Rejected</option>
+
+                </select>
+
+                <br><br>
+
+                <button type="submit">
+                    Update Order
+                </button>
+
+            </form>
+
+        </div>
+
+        <hr>
+
+    <?php
+
+        endforeach;
+
+    endforeach;
+
+    if (!$found):
+
+    ?>
+
+        <p>You have no orders yet.</p>
+
+    <?php endif; ?>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+
+<?php
+require_once 'setup.php';
+
+if (empty($_SESSION['cart'])) {
+    header("Location: cart.php");
+    exit;
+}
+
+$total = 0;
+
+foreach ($_SESSION['cart'] as $id => $quantity) {
+
+    $product = $_SESSION['products'][$id];
+
+    $total += $product['price'] * $quantity;
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Checkout</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Checkout</h1>
+
+    <h3>Order Summary</h3>
+
+    <?php foreach ($_SESSION['cart'] as $id => $quantity):
+
+        $product = $_SESSION['products'][$id];
+
+    ?>
+
+        <p>
+            <?= htmlspecialchars($product['name']) ?>
+            × <?= $quantity ?>
+
+            = GHS <?= number_format(
+                $product['price'] * $quantity, 2
+            ) ?>
+        </p>
+
+    <?php endforeach; ?>
+
+    <h3>
+        Total: GHS <?= number_format($total, 2) ?>
+    </h3>
+
+    <form action="place_order.php" method="POST">
+
+        <h3>Choose how to receive your order</h3>
+
+        <label>
+            <input
+                type="radio"
+                name="fulfilment"
+                value="pickup"
+                required
+            >
+            Pickup
+        </label>
+
+        <br><br>
+
+        <label>
+            <input
+                type="radio"
+                name="fulfilment"
+                value="delivery"
+                required
+            >
+            Delivery
+        </label>
+
+        <br><br>
+
+        <div id="deliveryDetails" style="display:none;">
+
+            <label>Delivery location:</label>
+
+            <input
+                type="text"
+                name="delivery_address"
+                id="delivery_address"
+                placeholder="Enter your campus location"
+            >
+
+            <br><br>
+
+            <label>Delivery instructions:</label>
+
+            <textarea
+                name="delivery_instructions"
+                placeholder="Enter additional instructions"
+            ></textarea>
+
+        </div>
+
+        <h3>Payment Method</h3>
+
+        <select name="payment_method" required>
+
+            <option value="">Select payment method</option>
+
+            <option value="mobile_money">
+                Mobile Money
+            </option>
+
+            <option value="cash">
+                Cash
+            </option>
+
+        </select>
+
+        <br><br>
+
+        <button type="submit">
+            Place Order
+        </button>
+
+    </form>
+
+</div>
+
+<script>
+
+const options = document.querySelectorAll(
+    'input[name="fulfilment"]'
+);
+
+const deliveryDetails = document.getElementById(
+    'deliveryDetails'
+);
+
+const address = document.getElementById(
+    'delivery_address'
+);
+
+options.forEach(option => {
+
+    option.addEventListener('change', function() {
+
+        const delivery = this.value === 'delivery';
+
+        deliveryDetails.style.display =
+            delivery ? 'block' : 'none';
+
+        address.required = delivery;
+
+    });
+
+});
+
+</script>
+
+</body>
+</html>
