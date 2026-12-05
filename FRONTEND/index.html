@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -5,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Campus Marketplace</title>
+    <title>Marketplace | CampusMarket</title>
 
     <!-- Bootstrap CSS -->
     <link
@@ -13,15 +14,20 @@
         rel="stylesheet"
     >
 
-    <!-- Custom CSS -->
+    <!-- Shared Website CSS -->
     <link rel="stylesheet" href="css_styles/style.css">
+
+    <!-- Marketplace CSS -->
+    <link rel="stylesheet" href="css_styles/marketplace.css">
+
 </head>
 
 <body>
 
-    <!-- ================= NAVIGATION BAR ================= -->
+    <!-- NAVIGATION BAR -->
 
     <nav class="navbar navbar-expand-lg site-navbar">
+
         <div class="container">
 
             <a class="navbar-brand" href="index.html">
@@ -45,14 +51,13 @@
                 <ul class="navbar-nav ms-auto align-items-lg-center">
 
                     <li class="nav-item">
-                        <a class="nav-link active" href="index.html">
+                        <a class="nav-link" href="index.html">
                             Home
                         </a>
                     </li>
 
-                    <!-- CHANGED: now goes to university selection first -->
                     <li class="nav-item">
-                        <a class="nav-link" href="universities.html">
+                        <a class="nav-link active" href="marketplace.html">
                             Marketplace
                         </a>
                     </li>
@@ -63,10 +68,15 @@
                         </a>
                     </li>
 
-                    <!-- CHANGED: now goes to university selection first -->
                     <li class="nav-item">
-                        <a class="nav-link login-link" href="universities.html">
+                        <a class="nav-link login-link" href="login.html">
                             Login
+                        </a>
+                    </li>
+
+                    <li class="nav-item ms-lg-3">
+                        <a class="btn btn-teal" href="cart.html">
+                            My Cart (<span id="cart-count">0</span>)
                         </a>
                     </li>
 
@@ -75,79 +85,52 @@
             </div>
 
         </div>
+
     </nav>
 
 
-    <!-- ================= MAIN CONTENT ================= -->
+    <!-- MARKETPLACE HEADER -->
 
-    <main>
+    <section class="marketplace-heading">
 
-        <!-- ================= HERO SECTION ================= -->
+        <div class="container">
 
-        <section class="hero-section">
+            <h1>Explore the Marketplace</h1>
 
-            <div class="container">
+            <p>
+                Discover products from student vendors.
+                Find what you need and support student businesses.
+            </p>
 
-                <div class="row align-items-center">
+            <!-- PRODUCT SEARCH -->
 
-                    <div class="col-lg-6 hero-content">
+            <div class="market-search">
 
-                        <p class="hero-label">
-                            YOUR CAMPUS, CONNECTED
-                        </p>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search for products..."
+                    aria-label="Search products"
+                >
 
-                        <h1>
-                            Discover. Shop.
-                            <span>Connect.</span>
-                        </h1>
-
-                        <p class="hero-description">
-                            Your campus marketplace for your products,
-                            services and exciting events. Find what you need
-                            and connect with your campus community.
-                        </p>
-
-                        <div class="hero-buttons">
-
-                            <!-- CHANGED: now goes to university selection first -->
-                            <a href="universities.html" class="btn btn-teal">
-                                Explore Marketplace
-                            </a>
-
-                            <a href="events.html" class="btn btn-outline-teal">
-                                Discover Events
-                            </a>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- HERO IMAGE -->
-
-                    <div class="col-lg-6">
-
-                        <div class="hero-image">
-
-                            <img
-                                src="assets/campus_students.png"
-                                alt="Black university students shopping and interacting on campus"
-                            >
-
-                        </div>
-
-                    </div>
-
-                </div>
+                <button type="button" id="searchButton">
+                    Search
+                </button>
 
             </div>
 
-        </section>
+        </div>
+
+    </section>
 
 
-        <!-- ================= CATEGORIES SECTION ================= -->
+    <!-- MAIN CONTENT -->
 
-        <section class="categories-section">
+    <main>
+
+        <!-- CATEGORIES SECTION -->
+
+        <section class="categories-section marketplace-categories">
 
             <div class="container">
 
@@ -155,10 +138,10 @@
 
                     <p>EXPLORE</p>
 
-                    <h2>Explore Campus Life</h2>
+                    <h2>Browse Categories</h2>
 
                     <span>
-                        Find products and activities around your campus.
+                        Find products and services around your campus.
                     </span>
 
                 </div>
@@ -172,7 +155,11 @@
 
                     <div class="col-6 col-md-4 col-lg-2">
 
-                        <div class="category-card">
+                        <button
+                            type="button"
+                            class="category-card category-btn"
+                            data-category="Electronics"
+                        >
 
                             <img
                                 src="assets/electronics.JPG"
@@ -181,7 +168,7 @@
 
                             <h5>Electronics</h5>
 
-                        </div>
+                        </button>
 
                     </div>
 
@@ -190,7 +177,11 @@
 
                     <div class="col-6 col-md-4 col-lg-2">
 
-                        <div class="category-card">
+                        <button
+                            type="button"
+                            class="category-card category-btn"
+                            data-category="Fashion"
+                        >
 
                             <img
                                 src="assets/student_vendors.WEBP"
@@ -199,7 +190,7 @@
 
                             <h5>Fashion</h5>
 
-                        </div>
+                        </button>
 
                     </div>
 
@@ -208,7 +199,11 @@
 
                     <div class="col-6 col-md-4 col-lg-2">
 
-                        <div class="category-card">
+                        <button
+                            type="button"
+                            class="category-card category-btn"
+                            data-category="Food"
+                        >
 
                             <img
                                 src="assets/pizzas.jpg"
@@ -217,16 +212,20 @@
 
                             <h5>Food</h5>
 
-                        </div>
+                        </button>
 
                     </div>
 
 
-                    <!-- BOOKS -->
+                    <!-- SCHOLASTICS -->
 
                     <div class="col-6 col-md-4 col-lg-2">
 
-                        <div class="category-card">
+                        <button
+                            type="button"
+                            class="category-card category-btn"
+                            data-category="Books"
+                        >
 
                             <img
                                 src="assets/books.jpg"
@@ -235,7 +234,7 @@
 
                             <h5>Scholastics</h5>
 
-                        </div>
+                        </button>
 
                     </div>
 
@@ -244,7 +243,7 @@
 
                     <div class="col-6 col-md-4 col-lg-2">
 
-                        <div class="category-card">
+                        <a href="events.html" class="category-card">
 
                             <img
                                 src="assets/event.jpg"
@@ -253,25 +252,29 @@
 
                             <h5>Events</h5>
 
-                        </div>
+                        </a>
 
                     </div>
 
 
-                    <!-- OTHER -->
+                    <!-- SERVICES -->
 
                     <div class="col-6 col-md-4 col-lg-2">
 
-                        <div class="category-card">
+                        <button
+                            type="button"
+                            class="category-card category-btn"
+                            data-category="Others"
+                        >
 
                             <img
                                 src="assets/others.png"
-                                alt="Other products and services available on campus"
+                                alt="Other products and services"
                             >
 
                             <h5>Services</h5>
 
-                        </div>
+                        </button>
 
                     </div>
 
@@ -281,10 +284,100 @@
 
         </section>
 
+
+        <!-- PRODUCTS CONTENT -->
+
+        <div class="container marketplace-container">
+
+            <!-- SPECIAL OFFERS -->
+
+            <section class="products-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h2>Special Offers</h2>
+
+                        <p>
+                            Discover products available at discounted prices.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div
+                    class="product-grid"
+                    id="offersContainer"
+                >
+                    <!-- Discounted products appear here -->
+
+                </div>
+
+            </section>
+
+
+            <!-- ALL PRODUCTS -->
+
+            <section class="products-section">
+
+                <div class="section-heading">
+
+                    <div>
+
+                        <h2 id="productsHeading">All Products</h2>
+
+                        <p>
+                            Explore products listed by student vendors.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div
+                    class="product-grid"
+                    id="productsContainer"
+                >
+                    <!-- Products appear here -->
+
+                </div>
+
+                <p id="noProducts" class="no-products" hidden>
+                    No products found in this category.
+                </p>
+
+            </section>
+
+
+            <!-- CAMPUS EVENTS BANNER -->
+
+            <section class="marketplace-event-banner">
+
+                <div>
+
+                    <h2>Shopping at a Campus Event?</h2>
+
+                    <p>
+                        Explore upcoming events and check which products
+                        will be available before the event.
+                    </p>
+
+                </div>
+
+                <a href="events.html" class="btn btn-light">
+                    Explore Events
+                </a>
+
+            </section>
+
+        </div>
+
     </main>
 
 
-    <!-- ================= FOOTER ================= -->
+    <!-- FOOTER -->
 
     <footer class="site-footer">
 
@@ -300,13 +393,16 @@
     </footer>
 
 
-    <!-- Bootstrap JavaScript -->
+    <!-- BOOTSTRAP JAVASCRIPT -->
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+    </script>
 
-    <!-- Custom JavaScript -->
 
-    <script src="js/script.js"></script>
+    <!-- MARKETPLACE JAVASCRIPT -->
+
+    <script src="javascriptfile/marketplace.js"></script>
 
 </body>
 
