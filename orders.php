@@ -9,19 +9,16 @@ if (!isset($_SESSION['user_id'])) {
 
 function getStatusMessage(string $status): string {
     $messages = [
-        'pending'          => 'Your order is awaiting vendor approval.',
-        'accepted'         => 'Your order has been accepted.',
-        'preparing'        => 'Your order is being prepared.',
-        'ready'            => 'Your order is ready for pickup.',
-        'out_for_delivery' => 'Your order is out for delivery.',
+        'pending'          => 'Your order is awaiting vendor confirmation.',
+        'confirmed'        => 'Your order has been confirmed and is being prepared.',
+        'ready_for_pickup' => 'Your order is ready for campus pickup.',
         'completed'        => 'Your order has been completed.',
-        'rejected'         => 'Your order has been rejected.',
         'cancelled'        => 'Your order has been cancelled.',
     ];
     return $messages[$status] ?? 'Processing order.';
 }
 
-$stmt = $pdo->prepare("SELECT * FROM orders WHERE buyer_id = ? ORDER BY created_at DESC");
+$stmt = $pdo->prepare("SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, order_id DESC");
 $stmt->execute([(int)$_SESSION['user_id']]);
 $orders = $stmt->fetchAll();
 ?>
@@ -57,40 +54,42 @@ $orders = $stmt->fetchAll();
         <div class="d-grid gap-4">
             <?php foreach ($orders as $order): ?>
                 <?php
+                    $oid = (int)$order['order_id'];
+                    $status = $order['order_status'] ?? 'pending';
                     $itStmt = $pdo->prepare("
-                        SELECT oi.*, vp.business_name
+                        SELECT oi.*, p.product_name, vp.business_name
                         FROM order_items oi
+                        JOIN products p ON oi.product_id = p.product_id
                         JOIN vendor_profiles vp ON oi.vendor_id = vp.vendor_id
                         WHERE oi.order_id = ?
                     ");
-                    $itStmt->execute([(int)$order['order_id']]);
+                    $itStmt->execute([$oid]);
                     $items = $itStmt->fetchAll();
                 ?>
                 <div class="card border-0 shadow-sm p-4" style="border-radius:16px;">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold mb-0" style="color:#0A3636;">Order #<?= (int)$order['order_id'] ?></h5>
-                        <span class="badge badge-mint px-3 py-2"><?= htmlspecialchars(ucfirst($order['fulfilment']), ENT_QUOTES, 'UTF-8') ?></span>
+                        <h5 class="fw-bold mb-0" style="color:#0A3636;">Order #<?= $oid ?></h5>
+                        <span class="badge" style="background-color:#0D7377; color:#fff; padding: 8px 12px;">
+                            <?= htmlspecialchars(strtoupper(str_replace('_', ' ', $status)), ENT_QUOTES, 'UTF-8') ?>
+                        </span>
                     </div>
-                    <div class="small text-muted mb-3">
+                    <div class="small text-muted mb-2">
                         Total: <strong><?= htmlspecialchars(formatMoney((float)$order['total_amount']), ENT_QUOTES, 'UTF-8') ?></strong> &bull;
-                        Payment: <?= htmlspecialchars(str_replace('_', ' ', ucfirst($order['payment_method'])), ENT_QUOTES, 'UTF-8') ?>
-                        <?php if ($order['fulfilment'] === 'delivery' && !empty($order['delivery_address'])): ?>
-                            &bull; Location: <?= htmlspecialchars($order['delivery_address'], ENT_QUOTES, 'UTF-8') ?>
-                        <?php endif; ?>
+                        Placed: <?= htmlspecialchars($order['created_at'], ENT_QUOTES, 'UTF-8') ?>
                     </div>
+                    <p class="small mb-3" style="color:#0A3636;">
+                        <?= htmlspecialchars(getStatusMessage($status), ENT_QUOTES, 'UTF-8') ?>
+                    </p>
 
                     <ul class="list-group list-group-flush">
                         <?php foreach ($items as $it): ?>
                             <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                 <div>
                                     <strong><?= htmlspecialchars($it['product_name'], ENT_QUOTES, 'UTF-8') ?></strong> &times; <?= (int)$it['quantity'] ?>
-                                    <div class="small text-muted">
-                                        Vendor: <?= htmlspecialchars($it['business_name'], ENT_QUOTES, 'UTF-8') ?> &mdash;
-                                        <?= htmlspecialchars(getStatusMessage($it['item_status']), ENT_QUOTES, 'UTF-8') ?>
-                                    </div>
+                                    <div class="small text-muted">Vendor: <?= htmlspecialchars($it['business_name'], ENT_QUOTES, 'UTF-8') ?></div>
                                 </div>
-                                <span class="badge" style="background-color:#0D7377; color:#fff;">
-                                    <?= htmlspecialchars(strtoupper(str_replace('_', ' ', $it['item_status'])), ENT_QUOTES, 'UTF-8') ?>
+                                <span class="fw-semibold" style="color:#0D7377;">
+                                    <?= htmlspecialchars(formatMoney((float)$it['unit_price'] * (int)$it['quantity']), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </li>
                         <?php endforeach; ?>

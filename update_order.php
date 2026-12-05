@@ -7,44 +7,37 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SESSION['role'] ?? '') !== 'vend
     exit;
 }
 
-$itemId = (int)($_POST['order_item_id'] ?? 0);
+$orderId = (int)($_POST['order_id'] ?? 0);
 $newStatus = $_POST['status'] ?? '';
 
-$allowed = ['accepted', 'preparing', 'ready', 'out_for_delivery', 'completed', 'rejected'];
-if (!in_array($newStatus, $allowed, true)) {
-    exit("Invalid status.");
+$allowed = ['pending', 'confirmed', 'ready_for_pickup', 'completed', 'cancelled'];
+if (!in_array($newStatus, $allowed, true) || $orderId <= 0) {
+    exit("Invalid order update.");
 }
 
-$stmt = $pdo->prepare("
-    SELECT oi.*, o.buyer_id, o.fulfilment
-    FROM order_items oi
-    JOIN orders o ON oi.order_id = o.order_id
-    WHERE oi.order_item_id = ?
-");
-$stmt->execute([$itemId]);
-$row = $stmt->fetch();
+$stmt = $pdo->prepare("SELECT * FROM orders WHERE order_id = ?");
+$stmt->execute([$orderId]);
+$order = $stmt->fetch();
 
-if (!$row) {
-    exit("Order item not found.");
+if (!$order) {
+    exit("Order not found.");
 }
 
-$upd = $pdo->prepare("UPDATE order_items SET item_status = ? WHERE order_item_id = ?");
-$upd->execute([$newStatus, $itemId]);
+$upd = $pdo->prepare("UPDATE orders SET order_status = ? WHERE order_id = ?");
+$upd->execute([$newStatus, $orderId]);
 
 $messages = [
-    'accepted'         => 'Your order has been accepted by the vendor.',
-    'preparing'        => 'Your order is now being prepared.',
-    'ready'            => 'Your order is ready for campus pickup!',
-    'out_for_delivery' => 'Your order is out for delivery!',
+    'confirmed'        => 'Your order has been confirmed by the vendor.',
+    'ready_for_pickup' => 'Your order is ready for campus pickup!',
     'completed'        => 'Your order has been completed.',
-    'rejected'         => 'Your order item was rejected by the vendor.',
+    'cancelled'        => 'Your order was cancelled.',
 ];
 
 createNotification(
     $pdo,
-    (int)$row['buyer_id'],
-    "Order #{$row['order_id']} Update",
-    "{$row['product_name']}: " . ($messages[$newStatus] ?? 'Status updated.'),
+    (int)$order['user_id'],
+    "Order #{$orderId} Update",
+    $messages[$newStatus] ?? 'Order status updated.',
     'order',
     'orders.php'
 );

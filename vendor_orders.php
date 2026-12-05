@@ -2,27 +2,26 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/currency_helper.php';
 
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit;
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'vendor') {
+    die("Access denied. Please log in as a vendor.");
 }
 
-function getStatusMessage(string $status): string {
-    $messages = [
-        'pending'          => 'Your order is awaiting vendor approval.',
-        'accepted'         => 'Your order has been accepted.',
-        'preparing'        => 'Your order is being prepared.',
-        'ready'            => 'Your order is ready for pickup.',
-        'out_for_delivery' => 'Your order is out for delivery.',
-        'completed'        => 'Your order has been completed.',
-        'rejected'         => 'Your order has been rejected.',
-        'cancelled'        => 'Your order has been cancelled.',
-    ];
-    return $messages[$status] ?? 'Processing order.';
+$vendorId = (int)($_SESSION['vendor_id'] ?? 0);
+if ($vendorId === 0) {
+    $vStmt = $pdo->prepare("SELECT vendor_id FROM vendor_profiles WHERE user_id = ? LIMIT 1");
+    $vStmt->execute([(int)$_SESSION['user_id']]);
+    $vendorId = (int)$vStmt->fetchColumn();
 }
 
-$stmt = $pdo->prepare("SELECT * FROM orders WHERE buyer_id = ? ORDER BY created_at DESC");
-$stmt->execute([(int)$_SESSION['user_id']]);
+$stmt = $pdo->prepare("
+    SELECT DISTINCT o.order_id, o.user_id, o.total_amount, o.order_status, o.created_at, u.full_name AS buyer_name
+    FROM order_items oi
+    JOIN orders o ON oi.order_id = o.order_id
+    JOIN users u ON o.user_id = u.user_id
+    WHERE oi.vendor_id = ?
+    ORDER BY o.created_at DESC, o.order_id DESC
+");
+$stmt->execute([$vendorId]);
 $orders = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
@@ -30,11 +29,12 @@ $orders = $stmt->fetchAll();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Orders | Campus Marketplace</title>
+    <title>Vendor Orders | Campus Marketplace</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body { background-color: #E8F6F3; color: #1A2E2E; }
-        .badge-mint { background-color: #CCF2EA; color: #0A3636; }
+        .btn-teal { background-color: #0D7377; color: #fff; border: none; }
+        .btn-teal:hover { background-color: #0A3636; color: #fff; }
     </style>
 </head>
 <body>
@@ -42,59 +42,53 @@ $orders = $stmt->fetchAll();
 <?php include __DIR__ . '/includes/navbar.php'; ?>
 
 <div class="container pb-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold mb-0" style="color:#0A3636;">My Orders</h2>
-        <a href="web.php" class="btn btn-outline-dark btn-sm">&larr; Back to Marketplace</a>
-    </div>
-
-    <?php if (isset($_GET['success'])): ?>
-        <div class="alert alert-success">Your order has been placed successfully!</div>
-    <?php endif; ?>
+    <h2 class="fw-bold mb-4" style="color:#0A3636;">Vendor Order Management</h2>
 
     <?php if (empty($orders)): ?>
-        <div class="alert bg-white border-0 shadow-sm p-4">You have not placed any orders yet.</div>
+        <div class="alert bg-white border-0 shadow-sm p-4">You have no customer orders yet.</div>
     <?php else: ?>
-        <div class="d-grid gap-4">
+        <div class="row g-3">
             <?php foreach ($orders as $order): ?>
                 <?php
                     $itStmt = $pdo->prepare("
-                        SELECT oi.*, vp.business_name
+                        SELECT oi.*, p.product_name
                         FROM order_items oi
-                        JOIN vendor_profiles vp ON oi.vendor_id = vp.vendor_id
-                        WHERE oi.order_id = ?
+                        JOIN products p ON oi.product_id = p.product_id
+                        WHERE oi.order_id = ? AND oi.vendor_id = ?
                     ");
-                    $itStmt->execute([(int)$order['order_id']]);
+                    $itStmt->execute([(int)$order['order_id'], $vendorId]);
                     $items = $itStmt->fetchAll();
                 ?>
-                <div class="card border-0 shadow-sm p-4" style="border-radius:16px;">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="fw-bold mb-0" style="color:#0A3636;">Order #<?= (int)$order['order_id'] ?></h5>
-                        <span class="badge badge-mint px-3 py-2"><?= htmlspecialchars(ucfirst($order['fulfilment']), ENT_QUOTES, 'UTF-8') ?></span>
-                    </div>
-                    <div class="small text-muted mb-3">
-                        Total: <strong><?= htmlspecialchars(formatMoney((float)$order['total_amount']), ENT_QUOTES, 'UTF-8') ?></strong> &bull;
-                        Payment: <?= htmlspecialchars(str_replace('_', ' ', ucfirst($order['payment_method'])), ENT_QUOTES, 'UTF-8') ?>
-                        <?php if ($order['fulfilment'] === 'delivery' && !empty($order['delivery_address'])): ?>
-                            &bull; Location: <?= htmlspecialchars($order['delivery_address'], ENT_QUOTES, 'UTF-8') ?>
-                        <?php endif; ?>
-                    </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:16px;">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold mb-0" style="color:#0A3636;">Order #<?= (int)$order['order_id'] ?></h5>
+                            <span class="badge" style="background-color:#0D7377; color:#fff;">
+                                <?= htmlspecialchars(strtoupper(str_replace('_', ' ', $order['order_status'])), ENT_QUOTES, 'UTF-8') ?>
+                            </span>
+                        </div>
+                        <p class="small text-muted mb-2">
+                            Buyer: <strong><?= htmlspecialchars($order['buyer_name'], ENT_QUOTES, 'UTF-8') ?></strong> &bull;
+                            Total: <strong><?= htmlspecialchars(formatMoney((float)$order['total_amount']), ENT_QUOTES, 'UTF-8') ?></strong>
+                        </p>
 
-                    <ul class="list-group list-group-flush">
-                        <?php foreach ($items as $it): ?>
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                                <div>
-                                    <strong><?= htmlspecialchars($it['product_name'], ENT_QUOTES, 'UTF-8') ?></strong> &times; <?= (int)$it['quantity'] ?>
-                                    <div class="small text-muted">
-                                        Vendor: <?= htmlspecialchars($it['business_name'], ENT_QUOTES, 'UTF-8') ?> &mdash;
-                                        <?= htmlspecialchars(getStatusMessage($it['item_status']), ENT_QUOTES, 'UTF-8') ?>
-                                    </div>
-                                </div>
-                                <span class="badge" style="background-color:#0D7377; color:#fff;">
-                                    <?= htmlspecialchars(strtoupper(str_replace('_', ' ', $it['item_status'])), ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
+                        <ul class="small mb-3">
+                            <?php foreach ($items as $it): ?>
+                                <li><?= htmlspecialchars($it['product_name'], ENT_QUOTES, 'UTF-8') ?> &times; <?= (int)$it['quantity'] ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+
+                        <form action="update_order.php" method="POST" class="d-flex gap-2 mt-auto pt-2">
+                            <input type="hidden" name="order_id" value="<?= (int)$order['order_id'] ?>">
+                            <select name="status" class="form-select form-select-sm" required>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="ready_for_pickup">Ready for Pickup</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                            <button type="submit" class="btn btn-teal btn-sm">Update</button>
+                        </form>
+                    </div>
                 </div>
             <?php endforeach; ?>
         </div>
