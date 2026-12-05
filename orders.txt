@@ -1,0 +1,148 @@
+
+<?php
+require_once 'setup.php';
+
+$buyer_id = $_SESSION['user_id'];
+
+function getStatusMessage($status) {
+
+    $messages = [
+        'pending' => 'Your order is awaiting vendor approval.',
+        'accepted' => 'Your order has been accepted.',
+        'preparing' => 'Your order is being prepared.',
+        'ready' => 'Your order is ready for pickup.',
+        'out_for_delivery' => 'Your order is out for delivery.',
+        'completed' => 'Your order has been completed.',
+        'rejected' => 'Your order has been rejected.',
+        'cancelled' => 'Your order has been cancelled.'
+    ];
+
+    return $messages[$status] ?? 'Status unavailable.';
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Orders</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>My Orders</h1>
+
+    <?php if (isset($_GET['success'])): ?>
+
+        <p style="color:green;">
+            Your order has been placed successfully!
+        </p>
+
+    <?php endif; ?>
+
+    <?php
+
+    $found = false;
+
+    foreach ($_SESSION['orders'] as $order):
+
+        if ($order['buyer_id'] != $buyer_id) {
+            continue;
+        }
+
+        $found = true;
+
+    ?>
+
+        <div class="order-card">
+
+            <h3>Order #<?= $order['order_id'] ?></h3>
+
+            <p>
+                Total: GHS
+                <?= number_format($order['total'], 2) ?>
+            </p>
+
+            <p>
+                Fulfilment:
+                <?= htmlspecialchars($order['fulfilment']) ?>
+            </p>
+
+            <?php if ($order['fulfilment'] === 'delivery'): ?>
+
+                <p>
+                    Delivery location:
+                    <?= htmlspecialchars($order['delivery_address']) ?>
+                </p>
+
+            <?php endif; ?>
+
+            <p>
+                Payment:
+                <?= htmlspecialchars($order['payment_method']) ?>
+            </p>
+
+            <p>
+                Payment status:
+                <?= htmlspecialchars($order['payment_status']) ?>
+            </p>
+
+            <h4>Vendor order progress</h4>
+
+            <?php foreach ($order['vendor_orders'] as $vendor_order): ?>
+
+                <div>
+
+                    <p>
+                        Vendor ID:
+                        <?= $vendor_order['vendor_id'] ?>
+                    </p>
+
+                    <p>
+                        Status:
+                        <strong>
+                            <?= htmlspecialchars($vendor_order['status']) ?>
+                        </strong>
+                    </p>
+
+                    <p>
+                        <?= getStatusMessage($vendor_order['status']) ?>
+                    </p>
+
+                    <ul>
+
+                        <?php foreach ($vendor_order['items'] as $item): ?>
+
+                            <li>
+                                <?= htmlspecialchars($item['product_name']) ?>
+                                × <?= $item['quantity'] ?>
+                            </li>
+
+                        <?php endforeach; ?>
+
+                    </ul>
+
+                </div>
+
+            <?php endforeach; ?>
+
+            <hr>
+
+        </div>
+
+    <?php endforeach; ?>
+
+    <?php if (!$found): ?>
+
+        <p>You have not placed any orders yet.</p>
+
+    <?php endif; ?>
+
+    <a href="cart.php">Back to shopping cart</a>
+
+</div>
+
+</body>
+</html>

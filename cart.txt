@@ -1,0 +1,150 @@
+
+<?php
+require_once 'setup.php';
+
+// Add product to cart
+if (isset($_GET['add'])) {
+
+    $product_id = (int) $_GET['add'];
+
+    if (isset($_SESSION['products'][$product_id])) {
+
+        if (isset($_SESSION['cart'][$product_id])) {
+            $_SESSION['cart'][$product_id]++;
+        } else {
+            $_SESSION['cart'][$product_id] = 1;
+        }
+    }
+
+    header("Location: cart.php");
+    exit;
+}
+
+// Remove product
+if (isset($_GET['remove'])) {
+
+    $product_id = (int) $_GET['remove'];
+
+    unset($_SESSION['cart'][$product_id]);
+
+    header("Location: cart.php");
+    exit;
+}
+
+// Update quantity
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    foreach ($_POST['quantity'] ?? [] as $id => $quantity) {
+
+        $id = (int) $id;
+        $quantity = max(1, (int) $quantity);
+
+        if (isset($_SESSION['cart'][$id])) {
+            $_SESSION['cart'][$id] = $quantity;
+        }
+    }
+
+    header("Location: cart.php");
+    exit;
+}
+
+$total = 0;
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Shopping Cart</title>
+    <link rel="stylesheet" href="../assets/style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>My Shopping Cart</h1>
+
+    <?php if (empty($_SESSION['cart'])): ?>
+
+        <p>Your shopping cart is empty.</p>
+
+        <a href="cart.php?add=1">Add Jollof Rice</a>
+
+    <?php else: ?>
+
+        <form method="POST">
+
+            <table border="1" cellpadding="10">
+
+                <tr>
+                    <th>Product</th>
+                    <th>Price</th>
+                    <th>Quantity</th>
+                    <th>Subtotal</th>
+                    <th>Action</th>
+                </tr>
+
+                <?php foreach ($_SESSION['cart'] as $id => $quantity):
+
+                    $product = $_SESSION['products'][$id];
+
+                    $subtotal = $product['price'] * $quantity;
+
+                    $total += $subtotal;
+                ?>
+
+                <tr>
+
+                    <td>
+                        <?= htmlspecialchars($product['name']) ?>
+                    </td>
+
+                    <td>
+                        GHS <?= number_format($product['price'], 2) ?>
+                    </td>
+
+                    <td>
+                        <input
+                            type="number"
+                            name="quantity[<?= $id ?>]"
+                            value="<?= $quantity ?>"
+                            min="1"
+                        >
+                    </td>
+
+                    <td>
+                        GHS <?= number_format($subtotal, 2) ?>
+                    </td>
+
+                    <td>
+                        <a href="cart.php?remove=<?= $id ?>">
+                            Remove
+                        </a>
+                    </td>
+
+                </tr>
+
+                <?php endforeach; ?>
+
+            </table>
+
+            <br>
+
+            <button type="submit">Update Cart</button>
+
+        </form>
+
+        <h3>
+            Total: GHS <?= number_format($total, 2) ?>
+        </h3>
+
+        <a href="checkout.php">
+            Proceed to Checkout
+        </a>
+
+    <?php endif; ?>
+
+</div>
+
+</body>
+</html>
