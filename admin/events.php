@@ -2,37 +2,40 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/notification_helper.php';
 
-// Only logged-in administrators can access this page
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
     die("Access denied. Please log in as an administrator.");
 }
 
 $flash = "";
 
-// Handle event creation
+// Handle event creation (now includes campus & optional image_url)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'create_event') {
     $name = trim($_POST['event_name'] ?? '');
+    $campus = trim($_POST['campus'] ?? 'Ashesi University');
     $description = trim($_POST['description'] ?? '');
     $venue = trim($_POST['venue'] ?? '');
     $eventDate = $_POST['event_date'] ?? '';
+    $imageUrl = trim($_POST['image_url'] ?? '');
 
-    if ($name === '' || $description === '' || $venue === '' || $eventDate === '') {
-        $flash = "Please complete all event details.";
+    if ($name === '' || $campus === '' || $description === '' || $venue === '' || $eventDate === '') {
+        $flash = "Please complete all required event details.";
     } else {
         try {
             $stmt = $pdo->prepare("
                 INSERT INTO events
-                (created_by, event_name, description, venue, event_date, event_status)
-                VALUES (?, ?, ?, ?, ?, 'published')
+                (created_by, event_name, campus, description, venue, event_date, image_url, event_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'published')
             ");
             $stmt->execute([
                 $_SESSION['user_id'],
                 $name,
+                $campus,
                 $description,
                 $venue,
-                $eventDate
+                $eventDate,
+                $imageUrl !== '' ? $imageUrl : null
             ]);
-            $flash = "Event published successfully!";
+            $flash = "Event published successfully for {$campus}!";
         } catch (PDOException $e) {
             error_log($e->getMessage());
             $flash = "Unable to publish the event. Please try again.";
@@ -136,18 +139,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'revie
     }
 }
 
-// Fetch all events
-$events = $pdo->query("
-    SELECT *
-    FROM events
-    ORDER BY event_date ASC
-")->fetchAll();
+$events = $pdo->query("SELECT * FROM events ORDER BY event_date ASC")->fetchAll();
 
-// Fetch all vendor applications and stall allocations
 $applications = $pdo->query("
     SELECT
         ea.*,
         e.event_name,
+        e.campus,
         vp.business_name,
         s.stall_number,
         s.stall_location
@@ -180,7 +178,10 @@ $applications = $pdo->query("
 <?php include __DIR__ . '/../includes/navbar.php'; ?>
 
 <div class="container pb-5">
-    <h3 class="fw-bold mb-4" style="color:#0A3636;">Campus Event Administration</h3>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0" style="color:#0A3636;">Campus Event Administration</h3>
+        <a href="../web.php" class="btn btn-outline-dark btn-sm">&larr; Back to Marketplace</a>
+    </div>
 
     <?php if ($flash !== ''): ?>
         <div class="alert alert-info"><?= htmlspecialchars($flash, ENT_QUOTES, 'UTF-8') ?></div>
@@ -195,6 +196,16 @@ $applications = $pdo->query("
                     <form method="POST">
                         <input type="hidden" name="action" value="create_event">
                         <div class="mb-3">
+                            <label class="form-label small fw-semibold">University / Campus</label>
+                            <input type="text" name="campus" list="adminCampuses" class="form-control" value="Ashesi University" required>
+                            <datalist id="adminCampuses">
+                                <option value="Ashesi University">
+                                <option value="KNUST">
+                                <option value="University of Ghana (UG)">
+                                <option value="University of Cape Town (UCT)">
+                            </datalist>
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label small fw-semibold">Event Name</label>
                             <input type="text" name="event_name" class="form-control" required>
                         </div>
@@ -207,6 +218,10 @@ $applications = $pdo->query("
                             <input type="datetime-local" name="event_date" class="form-control" required>
                         </div>
                         <div class="mb-3">
+                            <label class="form-label small fw-semibold">Banner Image URL (Optional)</label>
+                            <input type="url" name="image_url" class="form-control" placeholder="https://...">
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label small fw-semibold">Description</label>
                             <textarea name="description" class="form-control" rows="3" required></textarea>
                         </div>
@@ -216,7 +231,7 @@ $applications = $pdo->query("
             </div>
         </div>
 
-        <!-- Vendor Applications -->
+        <!-- Vendor Applications & Published Events -->
         <div class="col-md-8">
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header cm-header-dark fw-bold">Vendor Stall Applications</div>
@@ -224,7 +239,7 @@ $applications = $pdo->query("
                     <table class="table table-hover align-middle">
                         <thead>
                             <tr>
-                                <th>Event</th>
+                                <th>Event &amp; Campus</th>
                                 <th>Vendor</th>
                                 <th>Category / Notes</th>
                                 <th>Status</th>
@@ -239,7 +254,10 @@ $applications = $pdo->query("
                         <?php else: ?>
                             <?php foreach ($applications as $app): ?>
                                 <tr>
-                                    <td><?= htmlspecialchars($app['event_name'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>
+                                        <div class="fw-semibold"><?= htmlspecialchars($app['event_name'], ENT_QUOTES, 'UTF-8') ?></div>
+                                        <small class="text-muted"><?= htmlspecialchars($app['campus'] ?? '', ENT_QUOTES, 'UTF-8') ?></small>
+                                    </td>
                                     <td><?= htmlspecialchars($app['business_name'], ENT_QUOTES, 'UTF-8') ?></td>
                                     <td>
                                         <?= htmlspecialchars($app['product_category'], ENT_QUOTES, 'UTF-8') ?>
@@ -287,6 +305,7 @@ $applications = $pdo->query("
                             <div>
                                 <div class="fw-bold" style="color:#0A3636;"><?= htmlspecialchars($event['event_name'], ENT_QUOTES, 'UTF-8') ?></div>
                                 <div class="small text-muted">
+                                    <?= htmlspecialchars($event['campus'] ?? 'Ashesi University', ENT_QUOTES, 'UTF-8') ?> &bull;
                                     <?= htmlspecialchars($event['venue'], ENT_QUOTES, 'UTF-8') ?> | <?= htmlspecialchars($event['event_date'], ENT_QUOTES, 'UTF-8') ?>
                                 </div>
                             </div>
