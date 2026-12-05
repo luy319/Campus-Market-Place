@@ -19,26 +19,22 @@ if (!isset($pdo) && isset($conn)) {
     $conn = $pdo;
 }
 
-// 2. Load the team's auth check file if present, otherwise define compatible helpers
-if (file_exists(__DIR__ . '/../auth check.php')) {
-    require_once __DIR__ . '/../auth check.php';
-} else {
-    if (!function_exists('requireLogin')) {
-        function requireLogin(): void {
-            if (!isset($_SESSION['user_id'])) {
-                header("Location: ../auth/login.php");
-                exit();
-            }
+// 2. Define compatible auth helpers directly (avoids broken relative include in root auth check.php)
+if (!function_exists('requireLogin')) {
+    function requireLogin(): void {
+        if (!isset($_SESSION['user_id'])) {
+            header("Location: /login.php");
+            exit();
         }
     }
+}
 
-    if (!function_exists('requireRole')) {
-        function requireRole(array $allowedRoles): void {
-            requireLogin();
-            if (!in_array($_SESSION['role'] ?? '', $allowedRoles, true)) {
-                http_response_code(403);
-                exit("Access denied.");
-            }
+if (!function_exists('requireRole')) {
+    function requireRole(array $allowedRoles): void {
+        requireLogin();
+        if (!in_array($_SESSION['role'] ?? '', $allowedRoles, true)) {
+            http_response_code(403);
+            exit("Access denied.");
         }
     }
 }
